@@ -1,0 +1,98 @@
+version: 2.1
+
+orbs:
+  windows: circleci/windows@5.0
+  python: circleci/python@2.1
+
+executors:
+  macos-executor:
+    macos:
+      xcode: 14.3.1
+  windows-executor:
+    machine:
+      image: windows-server-2022-gui:current
+      resource_class: windows.medium
+
+jobs:
+  build-and-upload:
+    parameters:
+      os:
+        type: string
+    executor: << parameters.os >>-executor
+    steps:
+      - checkout
+
+      # ---------------------------------------------------------
+      # macOS Specific Steps
+      # ---------------------------------------------------------
+      - when:
+          condition:
+            equal: [ macos, << parameters.os >> ]
+          steps:
+            - run:
+                name: Install macOS Dependencies
+                command: |
+                  brew install nasm python@3.10
+            - run:
+                name: Compile FFmpeg
+                command: bash build_ffmpeg_macos.sh
+            - run:
+                name: Build Python Wheel
+                command: |
+                  python3 -m pip install setuptools wheel build
+                  # Force macOS platform tag so it's not a generic "any" wheel
+                  python3 setup.py bdist_wheel --plat-name=macosx_10_9_x86_64
+            - run:
+                name: Upload to Dropbox
+                command: |
+                  python3 -m pip install dropbox
+                  WHEEL_FILE=$(ls dist/*.whl | head -n 1)
+                  python3 upload_nonint.py "$WHEEL_FILE" -d /Lightmux_Builds/macOS
+
+      # ---------------------------------------------------------
+      # Windows Specific Steps
+      # ---------------------------------------------------------
+      - when:
+          condition:
+            equal: [ windows, << parameters.os >> ]
+          steps:
+            - run:
+                name: Install MSYS2 & MinGW (Windows Dependencies)
+                shell: powershell.exe
+                command: |
+                  choco install msys2 -y
+                  # Install the toolchain and dependencies via MSYS2 pacman
+                  C:\tools\msys64\usr\bin\bash.exe -lc "pacman -Syu --noconfirm"
+                  C:\tools\msys64\usr\bin\bash.exe -lc "pacman -S --noconfirm base-devel mingw-w64-x86_64-toolchain nasm yasm tar xz curl"
+            - run:
+                name: Compile FFmpeg (Inside MSYS2)
+                shell: powershell.exe
+                # We execute the bash script inside the MSYS2 environment
+                command: |
+                  C:\tools\msys64\usr\bin\bash.exe -lc "cd $env:CIRCLE_WORKING_DIRECTORY && bash build_ffmpeg_windows.sh"
+            - run:
+                name: Build Python Wheel
+                shell: powershell.exe
+                command: |
+                  python -m pip install setuptools wheel build
+                  # Force Windows platform tag
+                  python setup.py bdist_wheel --plat-name=win_amd64
+            - run:
+                name: Upload to Dropbox
+                shell: powershell.exe
+                command: |
+                  python -m pip install dropbox
+                  $WheelFile = Get-ChildItem -Path dist\*.whl | Select-Object -First 1
+                  python upload_nonint.py $WheelFile.FullName -d /Lightmux_Builds/Windows
+
+workflows:
+  version: 2
+  build_all_platforms:
+    jobs:
+      - build-and-upload:
+          name: build-<< matrix.os >>
+          matrix:
+            parameters:
+              os: ["macos", "windows"]
+          # Ensure you map this variable in your CircleCI Project Settings
+          context: dropbox-credentials

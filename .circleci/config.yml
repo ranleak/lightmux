@@ -69,7 +69,8 @@ jobs:
                 shell: powershell.exe
                 # We execute the bash script inside the MSYS2 environment
                 command: |
-                  C:\tools\msys64\usr\bin\bash.exe -lc "cd $env:CIRCLE_WORKING_DIRECTORY && bash build_ffmpeg_windows.sh"
+                  $msysPath = ($env:CIRCLE_WORKING_DIRECTORY -replace '\\', '/') -replace '^([A-Za-z]):', { '/' + $_.Groups[1].Value.ToLower() }
+                  C:\tools\msys64\usr\bin\bash.exe -lc "cd '$msysPath' && bash build_ffmpeg_windows.sh"
             - run:
                 name: Build Python Wheel
                 shell: powershell.exe

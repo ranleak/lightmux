@@ -95,4 +95,4 @@ workflows:
             parameters:
               os: ["macos", "windows"]
           # Ensure you map this variable in your CircleCI Project Settings
-          context: dropbox-credentials
+          context: dropbox-secrets

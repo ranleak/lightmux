@@ -1,4 +1,4 @@
-# lightmux
+# Lightmux
 A Python library for quick video muxing.
 
 ### Please Note

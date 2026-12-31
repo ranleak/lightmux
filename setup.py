@@ -2,7 +2,7 @@ from setuptools import setup, find_packages
 
 setup(
     name="lightmux",
-    version="0.1.0",
+    version="0.1.1",
     description="A lightweight video muxer with a bundled minimal ffmpeg",
     author="Alex Scott",
     packages=find_packages(),

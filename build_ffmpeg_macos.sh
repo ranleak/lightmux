@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -e
 
-FFMPEG_VERSION="7.0.1"
+FFMPEG_VERSION="7.1.6"
 SOURCE_TAR="ffmpeg-${FFMPEG_VERSION}.tar.xz"
 SOURCE_DIR="ffmpeg-${FFMPEG_VERSION}"
 
